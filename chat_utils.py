@@ -8,18 +8,26 @@ SYSTEM_PROMPT = (
 
 def extract_text(content):
     """Convert LangChain message content into displayable text."""
+
+    if content is None:
+        return ""
+
     if isinstance(content, str):
         return content
 
     if isinstance(content, list):
         parts = []
+
         for part in content:
             if isinstance(part, dict):
                 text = part.get("text")
+
                 if text:
                     parts.append(str(text))
             else:
-                parts.append(str(part))
+                if part is not None:
+                    parts.append(str(part))
+
         return "\n".join(parts)
 
     return str(content)
@@ -41,3 +49,10 @@ def to_langchain_messages(history, max_messages=10):
             messages.append(AIMessage(content=item["content"]))
 
     return messages
+
+def stream_response(llm, messages):
+    """Yield text chunks from a LangChain chat model."""
+    for chunk in llm.stream(messages):
+        text = extract_text(chunk.content)
+        if text:
+            yield text

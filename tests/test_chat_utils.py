@@ -1,7 +1,11 @@
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 
-from chat_utils import SYSTEM_PROMPT, extract_text, to_langchain_messages
-
+from chat_utils import (
+    SYSTEM_PROMPT,
+    extract_text,
+    stream_response,
+    to_langchain_messages,
+)
 
 def test_extract_text_returns_string_unchanged():
     assert extract_text("hello") == "hello"
@@ -71,3 +75,54 @@ def test_history_conversion_with_zero_limit():
 
     assert len(messages) == 1
     assert isinstance(messages[0], SystemMessage)
+
+
+class FakeChunk:
+    def __init__(self, content):
+        self.content = content
+
+
+class FakeLLM:
+    def __init__(self, chunks):
+        self.chunks = chunks
+        self.received_messages = None
+
+    def stream(self, messages):
+        self.received_messages = messages
+        yield from self.chunks
+
+
+def test_stream_response_yields_chunks_in_order():
+    llm = FakeLLM([
+        FakeChunk("Hello "),
+        FakeChunk("there"),
+        FakeChunk("!"),
+    ])
+
+    result = list(stream_response(llm, ["test message"]))
+
+    assert result == ["Hello ", "there", "!"]
+    assert llm.received_messages == ["test message"]
+
+
+def test_stream_response_ignores_empty_chunks():
+    llm = FakeLLM([
+        FakeChunk("Hello"),
+        FakeChunk(""),
+        FakeChunk(None),
+        FakeChunk(" world"),
+    ])
+
+    result = list(stream_response(llm, []))
+
+    assert result == ["Hello", " world"]
+
+
+def test_stream_response_handles_structured_content():
+    llm = FakeLLM([
+        FakeChunk([{"text": "Hello"}, {"text": " world"}]),
+    ])
+
+    result = list(stream_response(llm, []))
+
+    assert result == ["Hello\n world"]
