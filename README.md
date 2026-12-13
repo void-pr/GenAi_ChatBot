@@ -2,32 +2,33 @@
 
 AskBuddy is a Streamlit conversational AI application built with Python and LangChain. It supports two interchangeable LLM providers: Google Gemini and Groq.
 
-> **Current milestone:** provider abstraction and conversation-history support. Document ingestion and retrieval-augmented generation (RAG) are planned next; this version is not yet a RAG application.
-
 ## Features
 
 - Switch between Groq and Google Gemini from the sidebar.
 - Keep provider-specific credentials outside source code.
 - Use one provider-neutral LangChain message flow.
-- Preserve conversation context across turns in the current Streamlit session.
+- Stream general chat responses and retain recent turns in the current Streamlit session.
+- Index searchable PDFs, Markdown, and text files and get answers with cited excerpts.
 - Configure model IDs through environment variables.
 - Clear the current conversation.
 - Unit tests for provider construction and chat-history conversion.
 
-## Architecture
+## Ask questions about documents
 
-```mermaid
-flowchart TD
-    U[User] --> UI[Streamlit chat UI]
-    UI --> S[Provider selector]
-    S --> F[LLM provider factory]
-    F --> G[Groq ChatGroq]
-    F --> M[Gemini ChatGoogleGenerativeAI]
-    G --> R[Assistant response]
-    M --> R
-    R --> UI
-    UI <--> H[Session conversation history]
-```
+1. Choose **Ask documents** and select Groq or Gemini.
+2. Upload up to five searchable PDF, Markdown, or UTF-8 text files. Each file can be up to 5 MB and 250,000 extracted characters. PDFs can be up to 100 pages.
+3. Click **Index documents** and ask a standalone question. Open **View cited excerpts** to inspect the cited text and its filename or PDF page.
+4. Index a new selection to replace the collection. Use **Remove documents** to remove the index and its conversation.
+
+The index stays in Streamlit session memory. For a question with matching passages, AskBuddy sends the question and up to four excerpts to the selected provider. Only upload documents you are allowed to share with that provider. Use **General chat** for multi-turn conversation.
+
+## RAG architecture and rollout
+
+1. **Ingest.** Extract text by PDF page or read UTF-8 text, split into overlapping passages, and retain filename and page metadata.
+2. **Retrieve.** Build sparse TF-IDF vectors in session memory and rank passages by cosine similarity. This first release uses keyword matching and works with either existing provider key.
+3. **Generate.** Send selected passages with source IDs. Ask the provider to answer from those excerpts or abstain, and verify that returned citation IDs map to the retrieved passages before displaying the answer. Citation ID validation checks references, so inspect the excerpts to verify claims.
+4. **Release.** Run the tests, merge to the branch used by Streamlit Community Cloud, and verify a cited answer, an out-of-scope question, and general chat on the live app.
+5. **Evaluate and improve.** Build a labeled set with answerable, unanswerable, and paraphrased questions. Track retrieval recall at four, citation correctness, and abstention. Use that baseline to decide whether to add dense embeddings and hybrid retrieval.
 
 ## Tech stack
 
@@ -55,7 +56,7 @@ Use Python 3.10 or newer. GitHub's `main` branch contains the merged application
 
    ```bash
    cd ~/Desktop
-   git clone https://github.com/Prashant24-e/GenAi_ChatBot.git
+   git clone https://github.com/void-pr/GenAi_ChatBot.git
    cd GenAi_ChatBot
    ```
 
@@ -121,7 +122,7 @@ Use Python 3.10 or newer. GitHub's `main` branch contains the merged application
 Create a separate virtual environment on Windows:
 
 ```powershell
-git clone https://github.com/Prashant24-e/GenAi_ChatBot.git
+git clone https://github.com/void-pr/GenAi_ChatBot.git
 cd GenAi_ChatBot
 py -m venv .venv
 .venv\Scripts\Activate.ps1
@@ -140,7 +141,7 @@ Install development dependencies and run the unit tests:
 
 ```bash
 pip install -r requirements-dev.txt
-pytest -q
+python -m pytest -q
 ```
 
 GitHub Actions runs tests on Python 3.10, 3.11, and 3.12 for pushes to feature branches and pull requests targeting main. Tests mock provider clients and credentials; they do not make live API calls.
@@ -182,16 +183,12 @@ The application reads Streamlit Secrets first and falls back to local environmen
 - **Model not found or access denied:** verify the model ID and account access with the provider; update the matching model variable in `.env`.
 - **Port 8501 is already in use:** stop the other Streamlit process or use `streamlit run app.py --server.port 8502`.
 
-## Current limitations and next milestones
+## Current limitations
 
-- No document upload or ingestion pipeline yet.
-- No embeddings, vector store, BM25, or retrieval yet.
-- No source citations or RAG evaluation yet.
-- Conversation history is session-scoped and is not persisted to a database.
-- Dependencies currently use compatible version ranges rather than a generated lock file; a fully pinned lock should be produced after validating the chosen environment.
-
-Planned next: document ingestion, chunking, vector retrieval, hybrid search, reranking, grounded answers with source citations, abstention checks, and a repeatable evaluation dataset.
+- Scanned PDFs require OCR before uploading.
+- The first release uses lexical retrieval, so paraphrases with little word overlap can miss relevant passages.
+- Uploaded documents and conversations expire with the session. Document mode answers each question independently.
 
 ## Author
 
-Prashant Chauhan — https://github.com/Prashant24-e
+Prashant Chauhan — https://github.com/void-pr
