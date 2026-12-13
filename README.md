@@ -2,6 +2,8 @@
 
 AskBuddy is a Streamlit conversational AI application built with Python and LangChain. It supports two interchangeable LLM providers: Google Gemini and Groq.
 
+[Open AskBuddy](https://zaskbuddy.streamlit.app/)
+
 ## Features
 
 - Switch between Groq and Google Gemini from the sidebar.
