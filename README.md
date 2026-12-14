@@ -1,196 +1,88 @@
-# AskBuddy 🤖 — Conversational AI Assistant
+# AskBuddy
 
-AskBuddy is a Streamlit conversational AI application built with Python and LangChain. It supports two interchangeable LLM providers: Google Gemini and Groq.
+AskBuddy is a Streamlit app for general chat and document questions. It streams chat from Groq or Google Gemini and keeps recent turns in the browser session. Document parsing, indexing, and retrieval run locally. Generating a chat or document answer requires an internet connection and a provider key.
 
-[Open AskBuddy](https://zaskbuddy.streamlit.app/)
+[Live demo](https://zaskbuddy.streamlit.app/)
 
-## Features
+## 1. Download the project and set up Python
 
-- Switch between Groq and Google Gemini from the sidebar.
-- Keep provider-specific credentials outside source code.
-- Use one provider-neutral LangChain message flow.
-- Stream general chat responses and retain recent turns in the current Streamlit session.
-- Index searchable PDFs, Markdown, and text files and get answers with cited excerpts.
-- Configure model IDs through environment variables.
-- Clear the current conversation.
-- Unit tests for provider construction and chat-history conversion.
-
-## Ask questions about documents
-
-1. Choose **Ask documents** and select Groq or Gemini.
-2. Upload up to five searchable PDF, Markdown, or UTF-8 text files. Each file can be up to 5 MB and 250,000 extracted characters. PDFs can be up to 100 pages.
-3. Click **Index documents** and ask a standalone question. Open **View cited excerpts** to inspect the cited text and its filename or PDF page.
-4. Index a new selection to replace the collection. Use **Remove documents** to remove the index and its conversation.
-
-The index stays in Streamlit session memory. For a question with matching passages, AskBuddy sends the question and up to four excerpts to the selected provider. Only upload documents you are allowed to share with that provider. Use **General chat** for multi-turn conversation.
-
-## RAG architecture and rollout
-
-1. **Ingest.** Extract text by PDF page or read UTF-8 text, split into overlapping passages, and retain filename and page metadata.
-2. **Retrieve.** Build sparse TF-IDF vectors in session memory and rank passages by cosine similarity. This first release uses keyword matching and works with either existing provider key.
-3. **Generate.** Send selected passages with source IDs. Ask the provider to answer from those excerpts or abstain, and verify that returned citation IDs map to the retrieved passages before displaying the answer. Citation ID validation checks references, so inspect the excerpts to verify claims.
-4. **Release.** Run the tests, merge to the branch used by Streamlit Community Cloud, and verify a cited answer, an out-of-scope question, and general chat on the live app.
-5. **Evaluate and improve.** Build a labeled set with answerable, unanswerable, and paraphrased questions. Track retrieval recall at four, citation correctness, and abstention. Use that baseline to decide whether to add dense embeddings and hybrid retrieval.
-
-## Tech stack
-
-- Python 3.10+
-- Streamlit
-- LangChain
-- langchain-groq
-- langchain-google-genai
-- python-dotenv
-- pytest (development)
-
-## Setup and run locally
-
-Use Python 3.10 or newer. GitHub's `main` branch contains the merged application. Create a new virtual environment on each operating system; do not copy a virtual environment between machines.
-
-### Fedora Linux
-
-1. Install the basic tools if they are not already installed:
-
-   ```bash
-   sudo dnf install git python3 python3-pip
-   ```
-
-2. Clone the repository. A fresh clone checks out the default `main` branch automatically:
-
-   ```bash
-   cd ~/Desktop
-   git clone https://github.com/void-pr/GenAi_ChatBot.git
-   cd GenAi_ChatBot
-   ```
-
-   If you already have a clone, update it instead:
-
-   ```bash
-   git switch main
-   git pull origin main
-   ```
-
-3. Create and activate a fresh virtual environment:
-
-   ```bash
-   python3 -m venv .venv
-   source .venv/bin/activate
-   ```
-
-   Run the activation command again whenever you open a new terminal for this project.
-
-4. Install the application dependencies:
-
-   ```bash
-   python -m pip install --upgrade pip
-   pip install -r requirements.txt
-   ```
-
-5. Create your local environment file:
-
-   ```bash
-   cp .env.example .env
-   nano .env
-   ```
-
-   Add your own provider API keys and model IDs. Example:
-
-   ```env
-   GOOGLE_API_KEY=your_google_api_key
-   GROQ_API_KEY=your_groq_api_key
-   GEMINI_MODEL=gemini-3.5-flash-lite
-   GROQ_MODEL=openai/gpt-oss-120b
-   ```
-
-   Replace the example values with real keys. Save in Nano with **Ctrl+O**, press **Enter**, then exit with **Ctrl+X**. You need a key only for a provider you intend to use; having both lets you test both options.
-
-6. Start AskBuddy:
-
-   ```bash
-   streamlit run app.py
-   ```
-
-   Streamlit prints a local URL (usually `http://localhost:8501`). Open it in your browser.
-
-7. Verify both providers:
-   - Select **Groq** and send a test prompt.
-   - Select **Gemini** and send a test prompt.
-   - Ask a follow-up question to verify conversation context is passed.
-   - Use **Clear conversation** to verify the session can be reset.
-
-8. To stop the server, press **Ctrl+C** in the terminal. To leave the virtual environment, run `deactivate`.
-
-### Windows PowerShell
-
-Create a separate virtual environment on Windows:
-
-```powershell
-git clone https://github.com/void-pr/GenAi_ChatBot.git
-cd GenAi_ChatBot
-py -m venv .venv
-.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-Copy-Item .env.example .env
-notepad .env
-streamlit run app.py
-```
-
-If PowerShell blocks activation, use an approved shell or follow the Python documentation for your machine's execution policy.
-
-## Run tests
-
-Install development dependencies and run the unit tests:
+Use Python 3.10–3.12, Git, and a modern browser on Windows, macOS, or Linux. Python 3.12 is a good starting point. In a terminal:
 
 ```bash
-pip install -r requirements-dev.txt
-python -m pytest -q
+git clone https://github.com/void-pr/GenAi_ChatBot.git
+cd GenAi_ChatBot
 ```
 
-GitHub Actions runs tests on Python 3.10, 3.11, and 3.12 for pushes to feature branches and pull requests targeting main. Tests mock provider clients and credentials; they do not make live API calls.
+**Fedora, other Linux distributions, and macOS**
 
-## API keys and secret safety
-
-- Keep real credentials in your local `.env` file.
-- The `.gitignore` excludes `.env`, `.venv/`, and `.streamlit/secrets.toml`.
-- Commit `.env.example` only; it must contain placeholders, never real credentials.
-- Never paste API keys into source files, README content, screenshots, chat messages, or Git commits.
-- If a key is accidentally committed or exposed, revoke/rotate it with the provider immediately.
-
-## Model configuration
-
-Default model IDs in `.env.example`:
-
-- Gemini: `gemini-3.5-flash-lite`
-- Groq: `openai/gpt-oss-120b`
-
-Override them with `GEMINI_MODEL` and `GROQ_MODEL`. Model availability and provider naming can change; check the provider's current model catalogue if a model-not-found or access error occurs.
-
-## Streamlit Community Cloud
-
-Set the app's **Main file path** to `app.py`, then add the required keys in **App settings → Secrets**:
-
-```toml
-GOOGLE_API_KEY = "your-google-api-key"
-GROQ_API_KEY = "your-groq-api-key"
+```bash
+python3 --version
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+cp .env.example .env
 ```
 
-The application reads Streamlit Secrets first and falls back to local environment variables.
+**Windows PowerShell**
 
-## Troubleshooting
+```powershell
+py -3.12 --version
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+Copy-Item .env.example .env
+```
 
-- **`python: command not found`:** on Fedora, use `python3` to create the environment, then use `python` after activating it.
-- **`No module named ...`:** activate `.venv` and run `pip install -r requirements.txt` again.
-- **The `streamlit` command is not found:** check that `.venv` is active, then reinstall requirements.
-- **API key missing/invalid:** check spelling in `.env`, ensure there are no extra quotes or spaces around the assignment, and confirm the key is active for that provider.
-- **Model not found or access denied:** verify the model ID and account access with the provider; update the matching model variable in `.env`.
-- **Port 8501 is already in use:** stop the other Streamlit process or use `streamlit run app.py --server.port 8502`.
+All commands below run from the repository root. On Windows, use `.\.venv\Scripts\python.exe` in place of `.venv/bin/python`.
 
-## Current limitations
+## 2. Configure and start
 
-- Scanned PDFs require OCR before uploading.
-- The first release uses lexical retrieval, so paraphrases with little word overlap can miss relevant passages.
-- Uploaded documents and conversations expire with the session. Document mode answers each question independently.
+For generated answers, open `.env` in a text editor and set `GROQ_API_KEY`, `GOOGLE_API_KEY`, or both. Keep only the settings for providers you use. Start with the model IDs in `.env.example` and change `GROQ_MODEL` or `GEMINI_MODEL` if your account requires another model. Keep the keys in your local `.env` or Streamlit Secrets.
 
-## Author
+```bash
+.venv/bin/python -m streamlit run app.py --server.address 127.0.0.1 --browser.gatherUsageStats false
+```
 
-Prashant Chauhan — https://github.com/void-pr
+Open [AskBuddy](http://127.0.0.1:8501). Select a configured provider and send a short prompt. Ask a follow-up to check conversation history, then use **Clear conversation** to reset it. Press **Ctrl+C** to stop the app.
+
+## 3. Try document mode
+
+1. Create `demo.txt` with the line `The company has a 14-day return window.`
+2. Select **Ask documents**, upload the file, and click **Index documents**.
+3. While connected, ask **What is the return window?**. Check the response and expand **View cited excerpts** to compare it with the source.
+4. Ask **Zebra migration?**. The sample document has no matching terms, so the app should show its local insufficient-evidence message. This check works offline and without a key.
+5. Use **Remove documents** to clear the index and its conversation.
+
+Document mode supports up to five searchable PDFs, Markdown files, or UTF-8 text files. The limit is 5 MB and 250,000 extracted characters per file, with a 100-page limit per PDF. Scanned PDFs need OCR first. Indexing and conversations are session-local. When the search finds evidence, the app sends your question and up to four passages to the selected provider.
+
+## 4. Prepare an offline demo
+
+On a connected machine with the target machine's OS, CPU architecture, and Python major/minor version, download wheels for the app and its tests:
+
+```bash
+.venv/bin/python -m pip download --only-binary=:all: -r requirements-dev.txt -d wheelhouse
+```
+
+Transfer the source folder and `wheelhouse/`. On the disconnected machine, install the matching Python version and create a fresh `.venv` as in step 1. Use the wheelhouse in place of the online installation:
+
+```bash
+.venv/bin/python -m pip install --no-index --find-links=wheelhouse -r requirements-dev.txt
+.venv/bin/python -m pytest -q
+```
+
+Start Streamlit as in step 2. The offline demo covers the local UI, document upload and indexing, the no-match flow, and the test suite. The provider tests use mocks. General chat and answers to questions that match document passages still require Groq or Gemini online.
+
+To see an actual matching passage offline without calling a provider:
+
+```bash
+.venv/bin/python -c "from rag import DocumentIndex, read_document; index = DocumentIndex(read_document('demo.txt', b'The company has a 14-day return window.')); print(index.search('return window')[0].text)"
+```
+
+## How it works
+
+`app.py` owns the Streamlit UI and session state. `chat_utils.py` converts recent turns to LangChain messages and streams output. `llm_provider.py` builds the selected provider client. `rag.py` parses and chunks the document, ranks passages by TF-IDF cosine similarity, and checks that returned citation IDs refer to retrieved passages. Expand citations to verify the answer against the source.
+
+## Troubleshooting and deployment
+
+- Missing module? Install requirements with the same virtual environment's Python used to start the app.
+- Provider or model error? Check the key for the selected provider and model access. The defaults are in `.env.example`.
+- Port 8501 busy? Append `--server.port 8502` and open `http://127.0.0.1:8502`.
+- On Streamlit Community Cloud, set the main file to `app.py` and add `GROQ_API_KEY` or `GOOGLE_API_KEY` in **App settings → Secrets**. GitHub Actions runs `python -m pytest -q` on Python 3.10, 3.11, and 3.12.
