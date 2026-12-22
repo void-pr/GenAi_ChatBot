@@ -3,6 +3,7 @@ import streamlit as st
 
 from chat_utils import extract_text, stream_response, to_langchain_messages
 from llm_provider import build_llm
+from provider_setup import require_llm_config
 from rag import (
     MAX_FILE_MB,
     MAX_FILES,
@@ -24,7 +25,9 @@ if "messages" not in st.session_state:
 
 with st.sidebar:
     st.header("Settings")
-    provider = st.selectbox("LLM provider", options=["Groq", "Gemini"])
+    provider = st.selectbox(
+        "LLM provider", options=["Groq", "Gemini", "OpenAI", "Ollama"]
+    )
     mode = st.radio("Chat mode", ["General chat", "Ask documents"])
     if st.button("Clear conversation", use_container_width=True):
         st.session_state.messages = []
@@ -74,6 +77,8 @@ with st.sidebar:
             ]
             st.rerun()
 
+llm_config = require_llm_config(provider)
+
 
 def render_document_answer(answer, sources):
     st.text(answer)
@@ -116,12 +121,12 @@ if query and query.strip():
                 matches = index.search(query)
                 answer = NO_EVIDENCE
                 if matches:
-                    llm = build_llm(provider)
+                    llm = build_llm(llm_config)
                     response = llm.invoke(grounded_messages(query, matches))
                     answer, sources = validate_answer(extract_text(response.content), matches)
                 render_document_answer(answer, sources)
             else:
-                llm = build_llm(provider)
+                llm = build_llm(llm_config)
                 messages = to_langchain_messages([*history, user_message])
                 answer = st.write_stream(stream_response(llm, messages))
                 if not answer:
