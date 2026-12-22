@@ -1,6 +1,6 @@
 # AskBuddy
 
-AskBuddy is a Streamlit app for general chat and document questions. It streams chat from Groq or Google Gemini and keeps recent turns in the browser session. Document parsing, indexing, and retrieval run locally. Generating a chat or document answer requires an internet connection and a provider key.
+AskBuddy is a Streamlit app for general chat and document questions. It supports Groq, Google Gemini, OpenAI, and local Ollama models while keeping recent turns in the browser session. Document parsing, indexing, and retrieval run locally.
 
 [Live demo](https://zaskbuddy.streamlit.app/)
 
@@ -35,7 +35,11 @@ All commands below run from the repository root. On Windows, use `.\.venv\Script
 
 ## 2. Configure and start
 
-For generated answers, open `.env` in a text editor and set `GROQ_API_KEY`, `GOOGLE_API_KEY`, or both. Keep only the settings for providers you use. Start with the model IDs in `.env.example` and change `GROQ_MODEL` or `GEMINI_MODEL` if your account requires another model. Keep the keys in your local `.env` or Streamlit Secrets.
+Choose Groq, Gemini, OpenAI, or Ollama after AskBuddy starts, then enter any model ID available to that provider. Hosted providers ask for a masked API key. AskBuddy makes a small request to verify the key and model, and keeps user-entered credentials only in the current browser session.
+
+For Ollama, start AskBuddy and Ollama on the same computer, enter the installed model name, and keep the default server URL. For example, run `ollama pull llama3.2` before selecting `llama3.2`. A remotely hosted Streamlit app cannot reach Ollama through your laptop's `localhost` address.
+
+For a personal installation or deployment, you can instead set `GROQ_API_KEY`, `GOOGLE_API_KEY`, or `OPENAI_API_KEY` in `.env` or Streamlit Secrets. Start with the model IDs in `.env.example` and override the provider model variables when needed.
 
 ```bash
 .venv/bin/python -m streamlit run app.py --server.address 127.0.0.1 --browser.gatherUsageStats false
@@ -68,7 +72,7 @@ Transfer the source folder and `wheelhouse/`. On the disconnected machine, insta
 .venv/bin/python -m pytest -q
 ```
 
-Start Streamlit as in step 2. The offline demo covers the local UI, document upload and indexing, the no-match flow, and the test suite. The provider tests use mocks. General chat and answers to questions that match document passages still require Groq or Gemini online.
+Start Streamlit as in step 2. The offline demo covers the local UI, document upload and indexing, the no-match flow, and the test suite. The provider tests use mocks. Generated answers require either an online provider or a locally running Ollama model.
 
 To see an actual matching passage offline without calling a provider:
 
@@ -78,7 +82,7 @@ To see an actual matching passage offline without calling a provider:
 
 ## How it works
 
-`app.py` owns the Streamlit UI and session state. `chat_utils.py` converts recent turns to LangChain messages and streams output. `llm_provider.py` builds the selected provider client. `rag.py` parses and chunks the document, ranks passages by TF-IDF cosine similarity, and checks that returned citation IDs refer to retrieved passages. Expand citations to verify the answer against the source.
+`app.py` is the single entry point. `provider_setup.py` handles model and credential onboarding. `llm_provider.py` contains the provider-neutral configuration and adapters. `chat_utils.py` converts recent turns to LangChain messages and streams output. `rag.py` parses and chunks documents, ranks passages by TF-IDF cosine similarity, and validates citations. Expand citations to verify an answer against its source.
 
 ## Troubleshooting and deployment
 
